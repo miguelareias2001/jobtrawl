@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { load } from 'cheerio';
 
-import { parseJobDetail, parseJobs } from './teamlyzer.ts';
+import { isClosedJob, parseJobDetail, parseJobs } from './teamlyzer.ts';
 
 const html = readFileSync(new URL('./fixtures/teamlyzer-jobs.html', import.meta.url), 'utf8');
 const jobs = parseJobs(load(html), 'https://pt.teamlyzer.com/companies/jobs');
@@ -94,4 +94,9 @@ test('drops job links that leave the site and links that are not web URLs', () =
 
     const panel = '<div class="jobdetail"><h1 class="jobdetail__title">Dev</h1><a class="jobdetail__apply" href="javascript:alert(1)">Concorrer</a></div>';
     assert.equal(parseJobDetail(load(panel), page)?.applyUrl, null);
+});
+
+test('recognises the page of a job that already closed', () => {
+    assert.equal(isClosedJob(load('<div class="jobgone"><h1 class="jobgone__title">Esta vaga já não está aberta</h1></div>')), true);
+    assert.equal(isClosedJob(load('<div class="jobdetail"><h1 class="jobdetail__title">Dev</h1></div>')), false);
 });

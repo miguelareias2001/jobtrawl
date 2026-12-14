@@ -136,6 +136,9 @@ export function parseJobDetail($: CheerioAPI, pageUrl: string): TeamlyzerJobDeta
     };
 }
 
+/** A job that closed after it was listed: the site answers 410 with a "this job is no longer open" page. */
+export const isClosedJob = ($: CheerioAPI): boolean => $('.jobgone').length > 0;
+
 const JOB_LABEL = 'job';
 
 // The site's own job panel loads a job with these headers and gets only the panel (about 26 KB)
@@ -148,6 +151,12 @@ export const handleTeamlyzerJobs: PageHandler = async ({ request, parseWithCheer
     const $ = await parseWithCheerio();
 
     if (request.label === JOB_LABEL) {
+        // Listings can still show a job for a while after it closed: skip it, it is not a failure.
+        if (isClosedJob($)) {
+            log.info(`Job already closed, skipped: ${pageUrl}`);
+            return;
+        }
+
         const detail = parseJobDetail($, pageUrl);
         // No panel means the markup changed or we were served a block page: fail loudly.
         if (!detail) throw new Error(`No job panel found on ${pageUrl}`);
