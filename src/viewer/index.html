@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vagas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<style>
+:root {
+    /* Azulejo: cobalt on cool white, with highlighter yellow kept for one thing only, the pay. */
+    --paper: #f1f4fa;
+    --sheet: #ffffff;
+    --ink: #121b33;
+    --muted: #55607a;
+    --line: #d2dae8;
+    --cobalt: #2146c7;
+    --cobalt-wash: #e4eafb;
+    --marker: #ffd84a;
+    --display: 'Bricolage Grotesque', 'Avenir Next', 'Segoe UI', sans-serif;
+    --body: 'Schibsted Grotesk', 'Avenir Next', 'Segoe UI', sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --paper: #0e1524;
+        --sheet: #151e33;
+        --ink: #e9eef9;
+        --muted: #9ba7c1;
+        --line: #2a3654;
+        --cobalt: #93abff;
+        --cobalt-wash: #1f2c52;
+    }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+    margin: 0;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    background: var(--paper);
+    color: var(--ink);
+    font: 400 1rem/1.5 var(--body);
+}
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; }
+a { color: var(--cobalt); }
+
+/* Filters */
+.bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem .75rem;
+    padding: .75rem 1.25rem;
+    border-bottom: 1px solid var(--line);
+}
+.bar h1 { margin: 0 .5rem 0 0; font: 700 1.5rem/1 var(--display); letter-spacing: -.02em; }
+.bar input[type=search], .bar select {
+    height: 2.25rem;
+    padding: 0 .65rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--sheet);
+}
+.bar input[type=search] { flex: 1 1 14rem; min-width: 10rem; }
+.bar select { max-width: 9.5rem; }
+.bar label.check { display: flex; align-items: center; gap: .4rem; white-space: nowrap; }
+.bar .count { margin-left: auto; color: var(--muted); font-size: .875rem; white-space: nowrap; }
+.plain {
+    height: 2.25rem;
+    padding: 0 .75rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: none;
+    cursor: pointer;
+}
+.plain:hover { border-color: var(--cobalt); color: var(--cobalt); }
+
+/* Split */
+.split { display: grid; grid-template-columns: minmax(20rem, 27rem) 1fr; min-height: 0; }
+.list { margin: 0; padding: 0; list-style: none; overflow-y: auto; border-right: 1px solid var(--line); }
+.row {
+    display: block;
+    width: 100%;
+    padding: .7rem 1.25rem .75rem 1rem;
+    border: 0;
+    border-left: 4px solid transparent;
+    border-bottom: 1px solid var(--line);
+    background: none;
+    text-align: left;
+    cursor: pointer;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 5.5rem;
+}
+.row:hover { background: var(--cobalt-wash); }
+.row[aria-current=true] { background: var(--sheet); border-left-color: var(--cobalt); }
+.row__title { display: block; font: 500 1.05rem/1.25 var(--display); }
+.row__meta { display: block; margin-top: .15rem; color: var(--muted); font-size: .875rem; }
+.row__meta b { color: var(--ink); font-weight: 500; }
+.row__foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .6rem; margin-top: .3rem; font-size: .8125rem; color: var(--muted); }
+.pay {
+    padding: 0 .3em;
+    color: #121b33;
+    font-weight: 700;
+    background: linear-gradient(transparent 12%, var(--marker) 12% 90%, transparent 90%);
+    border-radius: 2px 6px 3px 5px;
+    white-space: nowrap;
+}
+.new { color: var(--cobalt); font-weight: 700; }
+
+/* Job */
+.job { overflow-y: auto; background: var(--sheet); }
+.job__inner { max-width: 46rem; padding: 2rem 2.5rem 4rem; }
+.back { display: none; margin-bottom: 1rem; }
+.job__company { margin: 0; font-size: .9375rem; color: var(--muted); }
+.job__company a { font-weight: 700; text-decoration: none; }
+.job__company a:hover { text-decoration: underline; }
+.job h2 { margin: .25rem 0 0; font: 700 clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem)/1.08 var(--display); letter-spacing: -.025em; text-wrap: balance; }
+.job__pay { margin: .9rem 0 0; font-size: 1.25rem; }
+.job__pay small { color: var(--muted); font-size: .875rem; margin-left: .4rem; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .75rem 1.5rem; margin: 1.25rem 0 0; padding: 1rem 0; border-block: 1px solid var(--line); }
+.facts div { min-width: 0; }
+.facts dt { color: var(--muted); font-size: .8125rem; }
+.facts dd { margin: 0; font-weight: 500; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin-top: 1.25rem; }
+.apply {
+    display: inline-block;
+    padding: .6rem 1.1rem;
+    border-radius: 6px;
+    background: var(--cobalt);
+    color: var(--sheet);
+    font-weight: 700;
+    text-decoration: none;
+}
+.apply:hover { filter: brightness(1.12); }
+.actions small { color: var(--muted); }
+.tags { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1.25rem 0 0; padding: 0; list-style: none; }
+.tag {
+    padding: .15rem .6rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: none;
+    font-size: .875rem;
+    cursor: pointer;
+}
+.tag:hover { border-color: var(--cobalt); color: var(--cobalt); }
+.summary { margin: 1.75rem 0 0; font-size: 1.125rem; line-height: 1.55; }
+.job h3 { margin: 2rem 0 .5rem; font: 700 1.25rem/1.2 var(--display); letter-spacing: -.01em; }
+.job ul.points { margin: 0; padding-left: 1.15rem; }
+.job ul.points li { margin: .3rem 0; }
+.job ul.points li::marker { color: var(--cobalt); }
+.chips { display: flex; flex-wrap: wrap; gap: .35rem .4rem; margin: 0; padding: 0; list-style: none; }
+.chips li { padding: .15rem .6rem; border-radius: 4px; background: var(--cobalt-wash); font-size: .9375rem; }
+.meter { display: flex; align-items: center; gap: .75rem; margin: .5rem 0; }
+.meter span { flex: 0 1 12rem; min-width: 5rem; height: .5rem; border-radius: 999px; background: linear-gradient(to right, var(--cobalt) var(--level), var(--line) var(--level)); }
+.note { margin-top: 2.5rem; color: var(--muted); font-size: .875rem; }
+.empty { max-width: 34rem; padding: 3rem 2.5rem; color: var(--muted); }
+.empty strong { display: block; margin-bottom: .35rem; color: var(--ink); font: 700 1.25rem/1.2 var(--display); }
+.empty code { padding: .1rem .35rem; border-radius: 4px; background: var(--cobalt-wash); color: var(--ink); font-size: .875rem; }
+
+@media (max-width: 54rem) {
+    .split { grid-template-columns: 1fr; }
+    .list { border-right: 0; }
+    .job { display: none; }
+    body.reading .list { display: none; }
+    body.reading .job { display: block; }
+    .back { display: inline-block; }
+    .job__inner { padding: 1.25rem 1.25rem 3rem; }
+    .bar .count { margin-left: 0; }
+    .bar select { flex: 1 1 8rem; max-width: none; }
+    body.reading .bar { display: none; }
+}
+</style>
+</head>
+<body>
+<header class="bar">
+    <h1>Vagas</h1>
+    <input type="search" id="q" placeholder="Procurar por cargo, empresa, tecnologia…" aria-label="Procurar vagas">
+    <select id="regime" aria-label="Regime de trabalho"></select>
+    <select id="seniority" aria-label="Senioridade"></select>
+    <select id="role" aria-label="Função"></select>
+    <label class="check"><input type="checkbox" id="paid"> Só com salário</label>
+    <select id="sort" aria-label="Ordenar">
+        <option value="site">Ordem do site</option>
+        <option value="pay">Salário mais alto</option>
+    </select>
+    <button class="plain" id="reload" type="button">Atualizar</button>
+    <span class="count" id="count" aria-live="polite"></span>
+</header>
+<main class="split">
+    <ul class="list" id="list" aria-label="Vagas"></ul>
+    <article class="job" id="job" tabindex="-1"></article>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const fold = (value) => String(value ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const FILTERS = { regime: ['workRegime', 'Qualquer regime'], seniority: ['seniority', 'Qualquer senioridade'], role: ['role', 'Qualquer função'] };
+
+let jobs = [];
+let shown = [];
+let selected = decodeURIComponent(location.hash.slice(1)) || null;
+
+// "€52k - 60k" -> 60, so jobs can be ordered by the top of their range.
+const topPay = (salary) => Math.max(0, ...(salary?.match(/\d+(?:[.,]\d+)?/g) ?? []).map((n) => Number(n.replace(',', '.'))));
+
+async function load() {
+    $('count').textContent = 'A carregar…';
+    try {
+        const response = await fetch('/api/jobs');
+        if (!response.ok) throw new Error(response.status);
+        jobs = (await response.json()).filter((job) => job.url && job.title);
+    } catch {
+        jobs = [];
+        $('list').innerHTML = '';
+        $('count').textContent = '';
+        $('job').innerHTML = `<div class="empty"><strong>Não foi possível ler as vagas</strong>O servidor desta página não respondeu. Corre <code>npm run view</code> de novo e carrega em Atualizar.</div>`;
+        return;
+    }
+    for (const job of jobs) {
+        job.key = job.id ?? job.url;
+        job.topPay = topPay(job.salary);
+        job.haystack = fold([job.title, job.company, job.role, job.location, job.workRegime, job.seniority, ...(job.tags ?? []), job.summary, ...(job.sections ?? []).flatMap((s) => s.items)].join(' '));
+    }
+    for (const [id, [field, any]] of Object.entries(FILTERS)) {
+        const counts = new Map();
+        for (const job of jobs) if (job[field]) counts.set(job[field], (counts.get(job[field]) ?? 0) + 1);
+        const current = $(id).value;
+        $(id).innerHTML = `<option value="">${any}</option>` + [...counts].sort((a, b) => b[1] - a[1]).map(([value, n]) => `<option value="${esc(value)}">${esc(value)} (${n})</option>`).join('');
+        $(id).value = counts.has(current) ? current : '';
+    }
+    render();
+}
+
+function render() {
+    const words = fold($('q').value).split(/\s+/).filter(Boolean);
+    shown = jobs.filter((job) =>
+        words.every((word) => job.haystack.includes(word)) &&
+        Object.entries(FILTERS).every(([id, [field]]) => !$(id).value || job[field] === $(id).value) &&
+        (!$('paid').checked || job.salary));
+    if ($('sort').value === 'pay') shown = [...shown].sort((a, b) => b.topPay - a.topPay);
+
+    $('count').textContent = shown.length === jobs.length ? `${jobs.length} vagas` : `${shown.length} de ${jobs.length} vagas`;
+    $('list').innerHTML = shown.map((job) => `
+        <li><button class="row" type="button" data-key="${esc(job.key)}">
+            <span class="row__title">${esc(job.title)}</span>
+            <span class="row__meta"><b>${esc(job.company)}</b>${job.location ? `, ${esc(job.location)}` : ''}</span>
+            <span class="row__foot">
+                ${job.salary ? `<span class="pay">${esc(job.salary)}</span>` : ''}
+                ${job.workRegime ? `<span>${esc(job.workRegime)}</span>` : ''}
+                ${job.seniority ? `<span>${esc(job.seniority)}</span>` : ''}
+                ${job.isNew ? '<span class="new">Nova</span>' : ''}
+            </span>
+        </button></li>`).join('');
+
+    if (jobs.length === 0) {
+        $('job').innerHTML = `<div class="empty"><strong>Ainda não há vagas guardadas</strong>Corre o crawler e depois carrega em Atualizar:<br><code>npm start -- https://pt.teamlyzer.com/companies/jobs --mode=http --max=2000</code></div>`;
+    } else if (shown.length === 0) {
+        $('job').innerHTML = `<div class="empty"><strong>Nenhuma vaga com estes filtros</strong>Tira um filtro ou procura por outra palavra. <button class="plain" type="button" id="clear">Limpar filtros</button></div>`;
+    } else {
+        select(shown.find((job) => job.key === selected) ?? shown[0], false);
+    }
+}
+
+const list = (title, items, className = 'points') => items?.length ? `<h3>${esc(title)}</h3><ul class="${className}">${items.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>` : '';
+const fact = (label, value) => value ? `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>` : '';
+
+function select(job, byUser) {
+    selected = job.key;
+    history.replaceState(null, '', `#${encodeURIComponent(job.key)}`);
+    for (const row of $('list').querySelectorAll('.row')) row.setAttribute('aria-current', row.dataset.key === job.key);
+
+    const rating = job.companyRating ? ` ${job.companyRating.toFixed(1)} em 5${job.companyReviews ? `, ${job.companyReviews} reviews` : ''}` : '';
+    const interview = job.interviewTime || job.interviewDifficulty != null || job.interviewProcess;
+    $('job').innerHTML = `<div class="job__inner">
+        <button class="plain back" type="button" id="back">Voltar às vagas</button>
+        <p class="job__company">${job.companyUrl ? `<a href="${esc(job.companyUrl)}" target="_blank" rel="noopener">${esc(job.company)}</a>` : esc(job.company)}${rating}</p>
+        <h2>${esc(job.title)}</h2>
+        ${job.salary ? `<p class="job__pay"><span class="pay">${esc(job.salary)}</span><small>${esc(job.salaryPeriod)}</small></p>` : ''}
+        <dl class="facts">
+            ${fact('Local', job.location)}${fact('Regime', job.workRegime)}${fact('Senioridade', job.seniority)}${fact('Função', job.role)}${fact('Publicada', job.postedAgo ?? (job.isNew ? 'Nova' : null))}
+        </dl>
+        <div class="actions">
+            ${job.applyUrl ? `<a class="apply" href="${esc(job.applyUrl)}" target="_blank" rel="noopener">Concorrer no site da empresa</a>` : ''}
+            <a href="${esc(job.url)}" target="_blank" rel="noopener">Abrir no Teamlyzer</a>
+            ${job.applyClicks ? `<small>${job.applyClicks} pessoas já clicaram em Concorrer${job.highDemand ? ', muita procura' : ''}</small>` : ''}
+        </div>
+        ${job.tags?.length ? `<ul class="tags" aria-label="Tecnologias">${job.tags.map((tag) => `<li><button class="tag" type="button" data-tag="${esc(tag)}" title="Procurar vagas com ${esc(tag)}">${esc(tag)}</button></li>`).join('')}</ul>` : ''}
+        ${job.summary ? `<p class="summary">${esc(job.summary)}</p>` : ''}
+        ${(job.sections ?? []).map((section) => list(section.title, section.items)).join('')}
+        ${job.summary || job.sections?.length ? '' : '<p class="summary">Esta vaga não tem descrição guardada. Abre-a no Teamlyzer para ler o anúncio.</p>'}
+        ${interview ? `<h3>Entrevistas na ${esc(job.company)}</h3>
+            ${job.interviewTime ? `<p>Tempo investido em entrevistas: <b>${esc(job.interviewTime)}</b></p>` : ''}
+            ${job.interviewDifficulty != null ? `<div class="meter"><span style="--level:${Math.round(job.interviewDifficulty)}%"></span>Dificuldade ${Math.round(job.interviewDifficulty)} em 100</div>` : ''}
+            ${job.interviewProcess ? `<p>${esc(job.interviewProcess)}</p>` : ''}` : ''}
+        ${list('Benefícios', job.benefits, 'chips')}
+        ${list('Cultura', job.values, 'chips')}
+        ${job.companyAbout ? `<h3>Sobre a ${esc(job.company)}</h3><p>${esc(job.companyAbout)}</p>` : ''}
+        ${job.sections?.length ? '<p class="note">A descrição é um resumo organizado pelo Teamlyzer a partir do anúncio original. Confirma os detalhes no site da empresa.</p>' : ''}
+    </div>`;
+    $('job').scrollTop = 0;
+    if (byUser) {
+        document.body.classList.add('reading');
+        $('list').querySelector('[aria-current=true]')?.scrollIntoView({ block: 'nearest' });
+    }
+}
+
+function move(step) {
+    const index = shown.findIndex((job) => job.key === selected);
+    const next = shown[Math.min(shown.length - 1, Math.max(0, index + step))];
+    if (next) select(next, true);
+}
+
+$('list').addEventListener('click', (event) => {
+    const row = event.target.closest('.row');
+    if (row) select(shown.find((job) => job.key === row.dataset.key), true);
+});
+$('job').addEventListener('click', (event) => {
+    const tag = event.target.closest('.tag');
+    if (tag) { $('q').value = tag.dataset.tag; document.body.classList.remove('reading'); render(); }
+    if (event.target.id === 'back') document.body.classList.remove('reading');
+    if (event.target.id === 'clear') {
+        $('q').value = '';
+        $('paid').checked = false;
+        for (const id of Object.keys(FILTERS)) $(id).value = '';
+        render();
+    }
+});
+for (const id of ['q', 'regime', 'seniority', 'role', 'paid', 'sort']) $(id).addEventListener('input', render);
+$('reload').addEventListener('click', load);
+document.addEventListener('keydown', (event) => {
+    if (event.target.closest?.('input, select') || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.key === 'j' || event.key === 'ArrowDown') { event.preventDefault(); move(1); }
+    if (event.key === 'k' || event.key === 'ArrowUp') { event.preventDefault(); move(-1); }
+    if (event.key === '/') { event.preventDefault(); $('q').focus(); }
+});
+
+load();
+</script>
+</body>
+</html>

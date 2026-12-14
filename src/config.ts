@@ -8,15 +8,17 @@ export interface Config {
     mode: Mode;
     headless: boolean;
     maxRequests: number;
+    delaySecs: number;
 }
 
-export const USAGE = `Usage: npm start -- <url...> [--mode=${MODES.join('|')}] [--headful] [--max=<n>]
+export const USAGE = `Usage: npm start -- <url...> [--mode=${MODES.join('|')}] [--headful] [--max=<n>] [--delay=<secs>]
 
   --mode     adaptive (default): HTTP first, browser only when the page needs it
              http: plain HTTP requests only
              browser: always render in a browser
   --headful  show the browser window (adaptive and browser modes)
-  --max      maximum number of pages to crawl (default 50)`;
+  --max      maximum number of pages to crawl (default 50)
+  --delay    seconds to wait between requests to the same domain (default 5)`;
 
 function isMode(value: string): value is Mode {
     return (MODES as readonly string[]).includes(value);
@@ -30,6 +32,7 @@ export function parseConfig(argv: string[]): Config {
             mode: { type: 'string', default: 'adaptive' },
             headful: { type: 'boolean', default: false },
             max: { type: 'string', default: '50' },
+            delay: { type: 'string', default: '5' },
         },
     });
 
@@ -45,5 +48,8 @@ export function parseConfig(argv: string[]): Config {
     const maxRequests = Number(values.max);
     if (!Number.isInteger(maxRequests) || maxRequests < 1) throw new Error(`Invalid --max: ${values.max}`);
 
-    return { urls: positionals, mode: values.mode, headless: !values.headful, maxRequests };
+    const delaySecs = Number(values.delay);
+    if (!Number.isFinite(delaySecs) || delaySecs < 0) throw new Error(`Invalid --delay: ${values.delay}`);
+
+    return { urls: positionals, mode: values.mode, headless: !values.headful, maxRequests, delaySecs };
 }

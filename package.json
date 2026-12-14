@@ -2,14 +2,16 @@
   "name": "mysimplecrawler",
   "version": "1.0.0",
   "scripts": {
-    "test": "node --import tsx --test src/*.test.ts",
+    "test": "node --import tsx --test 'src/**/*.test.ts'",
     "start": "tsx src/main.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "view": "tsx src/viewer/server.ts"
   },
   "type": "module",
   "private": true,
   "dependencies": {
     "@crawlee/impit-client": "^4.0.1",
+    "cheerio": "^1.2.0",
     "crawlee": "^4.0.1",
     "playwright": "^1.66.0"
   },
