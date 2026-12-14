@@ -1,5 +1,5 @@
 {
-  "name": "mysimplecrawler",
+  "name": "jobtrawl",
   "version": "1.0.0",
   "scripts": {
     "test": "node --import tsx --test 'src/**/*.test.ts'",
@@ -9,6 +9,7 @@
   },
   "type": "module",
   "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
   "dependencies": {
     "@crawlee/impit-client": "^4.0.1",
     "cheerio": "^1.2.0",
