@@ -24,6 +24,13 @@ export interface TeamlyzerJob {
 
 const clean = (value: string): string | null => value.replace(/\s+/g, ' ').trim() || null;
 
+/** Resolves a link and keeps it only when it is a web URL, so `javascript:` and similar never reach the dataset. */
+const webUrl = (href: string | undefined, pageUrl: string): URL | null => {
+    if (!href || !URL.canParse(href, pageUrl)) return null;
+    const url = new URL(href, pageUrl);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url : null;
+};
+
 const toNumber = (value: string | null): number | null => {
     const match = value?.match(/\d+(?:[.,]\d+)?/);
     return match ? Number(match[0].replace(',', '.')) : null;
@@ -36,11 +43,12 @@ export function parseJobs($: CheerioAPI, pageUrl: string): TeamlyzerJob[] {
         .flatMap((element) => {
             const card = $(element);
             const text = (selector: string) => clean(card.find(selector).first().text());
-            const absolute = (href: string | undefined) => (href ? new URL(href, pageUrl).href : null);
 
             const title = text('.jobcard__title-link');
-            const url = absolute(card.find('.jobcard__title-link').attr('href'));
-            if (!title || !url) return [];
+            const jobUrl = webUrl(card.find('.jobcard__title-link').attr('href'), pageUrl);
+            // The job URL is crawled next, so it must stay on the site of the listing.
+            if (!title || jobUrl?.origin !== new URL(pageUrl).origin) return [];
+            const url = jobUrl.href;
 
             // "Porto (Regime: Híbrido)" -> location "Porto", workRegime "Híbrido"
             const rawLocation = text('.jobcard__location');
@@ -56,7 +64,7 @@ export function parseJobs($: CheerioAPI, pageUrl: string): TeamlyzerJob[] {
                     title,
                     role: text('.role-tag'),
                     company: text('.jobcard__company'),
-                    companyUrl: absolute(card.find('.jobcard__company').attr('href')),
+                    companyUrl: webUrl(card.find('.jobcard__company').attr('href'), pageUrl)?.href ?? null,
                     companyRating: toNumber(text('.jobcard__rating')),
                     companyReviews: toNumber(text('.jobcard__reviews')),
                     location: regime ? clean(regime[1]) : rawLocation,
@@ -102,7 +110,6 @@ export function parseJobDetail($: CheerioAPI, pageUrl: string): TeamlyzerJobDeta
     const texts = (elements: ReturnType<typeof panel.find>) => elements.toArray().flatMap((element) => clean($(element).text()) ?? []);
     const block = (heading: string) => panel.find('h4.small-title').filter((_, h4) => $(h4).text().includes(heading)).first().parent();
 
-    const applyHref = panel.find('.jobdetail__apply').attr('href');
     const about = panel.find('.jobdetail__about').first().clone();
     about.find('a').remove();
     const difficulty = block('Investimento de tempo').find('.progress-bar[aria-valuenow]').attr('aria-valuenow');
@@ -117,7 +124,7 @@ export function parseJobDetail($: CheerioAPI, pageUrl: string): TeamlyzerJobDeta
                 const items = texts($(heading).nextAll('.jobdescription__list').first().find('li'));
                 return title && items.length > 0 ? [{ title, items }] : [];
             }),
-        applyUrl: applyHref ? new URL(applyHref, pageUrl).href : null,
+        applyUrl: webUrl(panel.find('.jobdetail__apply').attr('href'), pageUrl)?.href ?? null,
         applyClicks: toNumber(text('.jobdetail__clicks')),
         highDemand: panel.find('.jobdetail__demand').length > 0,
         companyAbout: clean(about.text()),

@@ -82,3 +82,16 @@ test('parses the detail panel of a job', () => {
 test('returns null for a page without a job panel', () => {
     assert.equal(parseJobDetail(load('<html><body>Blocked</body></html>'), 'https://pt.teamlyzer.com/x'), null);
 });
+
+test('drops job links that leave the site and links that are not web URLs', () => {
+    const card = (jobHref: string, companyHref: string) =>
+        `<div class="jobcard"><a class="jobcard__title-link" href="${jobHref}">Dev</a><a class="jobcard__company" href="${companyHref}">Acme</a></div>`;
+    const page = 'https://pt.teamlyzer.com/companies/jobs';
+
+    assert.deepEqual(parseJobs(load(card('https://evil.example/job-1', '/companies/acme')), page), []);
+    assert.deepEqual(parseJobs(load(card('javascript:alert(1)', '/companies/acme')), page), []);
+    assert.equal(parseJobs(load(card('/companies/acme/job/dev-1', 'javascript:alert(1)')), page)[0]?.companyUrl, null);
+
+    const panel = '<div class="jobdetail"><h1 class="jobdetail__title">Dev</h1><a class="jobdetail__apply" href="javascript:alert(1)">Concorrer</a></div>';
+    assert.equal(parseJobDetail(load(panel), page)?.applyUrl, null);
+});

@@ -194,6 +194,8 @@ a { color: var(--cobalt); }
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
+// Only web links become clickable: a `javascript:` URL in the data must never run.
+const link = (value) => (/^https?:\/\//i.test(value ?? '') ? esc(value) : '');
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const fold = (value) => String(value ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const FILTERS = { regime: ['workRegime', 'Qualquer regime'], seniority: ['seniority', 'Qualquer senioridade'], role: ['role', 'Qualquer função'] };
@@ -275,15 +277,15 @@ function select(job, byUser) {
     const interview = job.interviewTime || job.interviewDifficulty != null || job.interviewProcess;
     $('job').innerHTML = `<div class="job__inner">
         <button class="plain back" type="button" id="back">Voltar às vagas</button>
-        <p class="job__company">${job.companyUrl ? `<a href="${esc(job.companyUrl)}" target="_blank" rel="noopener">${esc(job.company)}</a>` : esc(job.company)}${rating}</p>
+        <p class="job__company">${link(job.companyUrl) ? `<a href="${link(job.companyUrl)}" target="_blank" rel="noopener">${esc(job.company)}</a>` : esc(job.company)}${rating}</p>
         <h2>${esc(job.title)}</h2>
         ${job.salary ? `<p class="job__pay"><span class="pay">${esc(job.salary)}</span><small>${esc(job.salaryPeriod)}</small></p>` : ''}
         <dl class="facts">
             ${fact('Local', job.location)}${fact('Regime', job.workRegime)}${fact('Senioridade', job.seniority)}${fact('Função', job.role)}${fact('Publicada', job.postedAgo ?? (job.isNew ? 'Nova' : null))}
         </dl>
         <div class="actions">
-            ${job.applyUrl ? `<a class="apply" href="${esc(job.applyUrl)}" target="_blank" rel="noopener">Concorrer no site da empresa</a>` : ''}
-            <a href="${esc(job.url)}" target="_blank" rel="noopener">Abrir no Teamlyzer</a>
+            ${link(job.applyUrl) ? `<a class="apply" href="${link(job.applyUrl)}" target="_blank" rel="noopener">Concorrer no site da empresa</a>` : ''}
+            ${link(job.url) ? `<a href="${link(job.url)}" target="_blank" rel="noopener">Abrir no Teamlyzer</a>` : ''}
             ${job.applyClicks ? `<small>${job.applyClicks} pessoas já clicaram em Concorrer${job.highDemand ? ', muita procura' : ''}</small>` : ''}
         </div>
         ${job.tags?.length ? `<ul class="tags" aria-label="Tecnologias">${job.tags.map((tag) => `<li><button class="tag" type="button" data-tag="${esc(tag)}" title="Procurar vagas com ${esc(tag)}">${esc(tag)}</button></li>`).join('')}</ul>` : ''}
