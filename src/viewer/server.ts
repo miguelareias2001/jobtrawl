@@ -82,8 +82,22 @@ async function saveJob(body: unknown): Promise<string> {
     return id;
 }
 
+/**
+ * True when the request was addressed to this server by its local name and, if a page sent it, by this server's
+ * own page. A website that points its own domain at 127.0.0.1 (DNS rebinding) fails the first check, and any
+ * other website fails the second, so neither can read the stored jobs or make the crawler fetch something.
+ */
+function isLocalRequest({ headers }: IncomingMessage): boolean {
+    const hosts = [`localhost:${PORT}`, `127.0.0.1:${PORT}`];
+    return hosts.includes(headers.host ?? '') && (headers.origin === undefined || hosts.includes(headers.origin.replace(/^http:\/\//, '')));
+}
+
 const server = createServer(async (request, response) => {
     try {
+        if (!isLocalRequest(request)) {
+            response.writeHead(403).end('Forbidden');
+            return;
+        }
         if (request.url === '/api/jobs' && request.method === 'POST') {
             const id = await saveJob(await readBody(request));
             response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }).end(JSON.stringify({ id }));
