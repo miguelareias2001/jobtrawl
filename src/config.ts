@@ -1,5 +1,7 @@
 import { parseArgs } from 'node:util';
 
+import { linkedinJobUrl } from './sites/linkedin.ts';
+
 export const MODES = ['adaptive', 'http', 'browser'] as const;
 export type Mode = (typeof MODES)[number];
 
@@ -9,6 +11,12 @@ export interface Config {
     headless: boolean;
     maxRequests: number;
     delaySecs: number;
+    /**
+     * True when every start URL is a single LinkedIn job, a run that differs in two ways. LinkedIn's robots.txt
+     * disallows everything, so it is not consulted: the job the person asked for by URL is fetched anyway, and
+     * that handler follows no links. And the run keeps its working state in memory, so the stored crawl is not erased.
+     */
+    linkedinJobsOnly: boolean;
 }
 
 export const USAGE = `Usage: npm start -- <url...> [--mode=${MODES.join('|')}] [--headful] [--max=<n>] [--delay=<secs>]
@@ -51,5 +59,18 @@ export function parseConfig(argv: string[]): Config {
     const delaySecs = Number(values.delay);
     if (!Number.isFinite(delaySecs) || delaySecs < 0) throw new Error(`Invalid --delay: ${values.delay}`);
 
-    return { urls: positionals, mode: values.mode, headless: !values.headful, maxRequests, delaySecs };
+    const linkedinJobs = positionals.flatMap((url) => linkedinJobUrl(url) ?? []);
+    if (linkedinJobs.length > 0 && linkedinJobs.length < positionals.length) {
+        throw new Error('LinkedIn job URLs must be run on their own, not together with other URLs.');
+    }
+    const linkedinJobsOnly = linkedinJobs.length > 0;
+
+    return {
+        urls: linkedinJobsOnly ? linkedinJobs : positionals,
+        mode: values.mode,
+        headless: !values.headful,
+        maxRequests,
+        delaySecs,
+        linkedinJobsOnly,
+    };
 }

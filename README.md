@@ -6,7 +6,8 @@ jobtrawl crawls job boards slowly and politely, saves every job (description,
 requirements, salary, benefits, interview details) as a JSON file, and shows
 them in a local page with search and filters.
 
-Supported sites so far: [Teamlyzer](https://pt.teamlyzer.com/companies/jobs).
+Supported sites so far: [Teamlyzer](https://pt.teamlyzer.com/companies/jobs)
+(the whole board) and LinkedIn (one job at a time, from its link).
 
 ## Use it
 
@@ -21,6 +22,16 @@ Crawl the jobs:
 ```bash
 npm start -- https://pt.teamlyzer.com/companies/jobs --mode=http --max=2000 --delay=3
 ```
+
+Save a single LinkedIn job from its link (the link of a search page opened on
+that job works too):
+
+```bash
+npm start -- "https://www.linkedin.com/jobs/view/1234567890" --mode=http
+```
+
+LinkedIn jobs are kept apart from the crawled ones, so a later crawl does not
+erase them, and saving the same job again replaces it.
 
 Open them in the browser at http://localhost:4173:
 
@@ -42,6 +53,11 @@ npm run view
 jobtrawl makes one request at a time, waits between requests, follows
 `robots.txt`, and stops after 3 failed requests. Keep it that way: check each
 site's terms before you crawl it, and keep the data for your own use.
+
+One exception: LinkedIn's `robots.txt` disallows everything and its terms
+forbid scraping. jobtrawl still fetches the public page of a LinkedIn job when
+you give it that job's link, and only that page: it never follows links or
+searches LinkedIn. Using it is your call and your responsibility.
 
 ## Add a site
 

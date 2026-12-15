@@ -1,6 +1,7 @@
 import type { CheerioAPI } from 'cheerio';
 
 import type { PageHandler } from '../page-context.ts';
+import { clean, webUrl } from './shared.ts';
 
 export interface TeamlyzerJob {
     id: string | null;
@@ -21,15 +22,6 @@ export interface TeamlyzerJob {
     promoted: boolean;
     isNew: boolean;
 }
-
-const clean = (value: string): string | null => value.replace(/\s+/g, ' ').trim() || null;
-
-/** Resolves a link and keeps it only when it is a web URL, so `javascript:` and similar never reach the dataset. */
-const webUrl = (href: string | undefined, pageUrl: string): URL | null => {
-    if (!href || !URL.canParse(href, pageUrl)) return null;
-    const url = new URL(href, pageUrl);
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url : null;
-};
 
 const toNumber = (value: string | null): number | null => {
     const match = value?.match(/\d+(?:[.,]\d+)?/);

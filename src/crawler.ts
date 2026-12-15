@@ -1,12 +1,14 @@
-import { AdaptivePlaywrightCrawler, CheerioCrawler, PlaywrightCrawler } from 'crawlee';
+import { AdaptivePlaywrightCrawler, CheerioCrawler, Configuration, PlaywrightCrawler } from 'crawlee';
 
 import type { Config } from './config.ts';
 import type { PageContext, PageHandler } from './page-context.ts';
+import { handleLinkedinJob, LINKEDIN_HOSTNAME } from './sites/linkedin.ts';
 import { handleTeamlyzerJobs } from './sites/teamlyzer.ts';
 
 /** Site-specific handlers, picked by the hostname of the page being crawled. */
 const SITE_HANDLERS: Record<string, PageHandler> = {
     'pt.teamlyzer.com': handleTeamlyzerJobs,
+    [LINKEDIN_HOSTNAME]: handleLinkedinJob,
 };
 
 /** Fallback for sites without a dedicated handler: store the title and follow same-hostname links. */
@@ -27,17 +29,20 @@ async function handlePage(context: PageContext): Promise<void> {
     await handler(context);
 }
 
-export function createCrawler({ mode, headless, maxRequests, delaySecs }: Config) {
+export function createCrawler({ mode, headless, maxRequests, delaySecs, linkedinJobsOnly }: Config) {
     let failedRequests = 0;
     const common = {
         maxRequestsPerCrawl: maxRequests,
         requestHandler: handlePage,
 
         // Politeness, so the target never sees a burst from our IP: one request at a time,
-        // a pause between requests to the same domain, and robots.txt is obeyed.
+        // a pause between requests to the same domain, and robots.txt is obeyed (see `Config.linkedinJobsOnly`
+        // for the one exception).
         maxConcurrency: 1,
         sameDomainDelaySecs: delaySecs,
-        respectRobotsTxtFile: true,
+        respectRobotsTxtFile: !linkedinJobsOnly,
+        // A LinkedIn run saves its jobs itself, so its working state stays in memory and the stored crawl is untouched.
+        configuration: new Configuration({ persistStorage: !linkedinJobsOnly }),
         maxRequestRetries: 1,
 
         // Requests that still fail after their retry usually mean we are being blocked or the site

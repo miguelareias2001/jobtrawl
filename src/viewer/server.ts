@@ -1,24 +1,29 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 
-const DATASET_DIR = new URL('../../storage/datasets/default/', import.meta.url);
+/** Jobs of the last crawl, and the LinkedIn jobs fetched one by one (which later crawls do not erase). */
+const JOB_DIRS = ['datasets/default/', 'linkedin/'].map((dir) => new URL(`../../storage/${dir}`, import.meta.url));
 const PAGE = new URL('./index.html', import.meta.url);
 const PORT = Number(process.env.PORT ?? 4173);
 
 /** The crawler stores one JSON file per job; join them into a single JSON array. */
 async function readJobs(): Promise<string> {
-    const files = await readdir(DATASET_DIR).catch((error: NodeJS.ErrnoException) => {
-        // No dataset yet just means nothing was crawled.
-        if (error.code === 'ENOENT') return [];
-        throw error;
-    });
     const items = await Promise.all(
-        files
-            .filter((file) => /^\d+\.json$/.test(file))
-            .sort()
-            .map((file) => readFile(new URL(file, DATASET_DIR), 'utf8')),
+        JOB_DIRS.map(async (dir) => {
+            const files = await readdir(dir).catch((error: NodeJS.ErrnoException) => {
+                // A missing folder just means nothing was saved there yet.
+                if (error.code === 'ENOENT') return [];
+                throw error;
+            });
+            return Promise.all(
+                files
+                    .filter((file) => /^\d+\.json$/.test(file))
+                    .sort()
+                    .map((file) => readFile(new URL(file, dir), 'utf8')),
+            );
+        }),
     );
-    return `[${items.join(',')}]`;
+    return `[${items.flat().join(',')}]`;
 }
 
 const server = createServer(async (request, response) => {

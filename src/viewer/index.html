@@ -273,6 +273,7 @@ function select(job, byUser) {
     history.replaceState(null, '', `#${encodeURIComponent(job.key)}`);
     for (const row of $('list').querySelectorAll('.row')) row.setAttribute('aria-current', row.dataset.key === job.key);
 
+    const site = job.source === 'linkedin' ? 'LinkedIn' : 'Teamlyzer';
     const rating = job.companyRating ? ` ${job.companyRating.toFixed(1)} em 5${job.companyReviews ? `, ${job.companyReviews} reviews` : ''}` : '';
     const interview = job.interviewTime || job.interviewDifficulty != null || job.interviewProcess;
     $('job').innerHTML = `<div class="job__inner">
@@ -281,17 +282,17 @@ function select(job, byUser) {
         <h2>${esc(job.title)}</h2>
         ${job.salary ? `<p class="job__pay"><span class="pay">${esc(job.salary)}</span><small>${esc(job.salaryPeriod)}</small></p>` : ''}
         <dl class="facts">
-            ${fact('Local', job.location)}${fact('Regime', job.workRegime)}${fact('Senioridade', job.seniority)}${fact('Função', job.role)}${fact('Publicada', job.postedAgo ?? (job.isNew ? 'Nova' : null))}
+            ${fact('Local', job.location)}${fact('Regime', job.workRegime)}${fact('Senioridade', job.seniority)}${fact('Função', job.role)}${fact('Contrato', job.employmentType)}${fact('Setor', job.industries)}${fact('Candidatos', job.applicants)}${fact('Publicada', job.postedAgo ?? (job.isNew ? 'Nova' : null))}
         </dl>
         <div class="actions">
             ${link(job.applyUrl) ? `<a class="apply" href="${link(job.applyUrl)}" target="_blank" rel="noopener">Concorrer no site da empresa</a>` : ''}
-            ${link(job.url) ? `<a href="${link(job.url)}" target="_blank" rel="noopener">Abrir no Teamlyzer</a>` : ''}
+            ${link(job.url) ? `<a href="${link(job.url)}" target="_blank" rel="noopener">Abrir no ${site}</a>` : ''}
             ${job.applyClicks ? `<small>${job.applyClicks} pessoas já clicaram em Concorrer${job.highDemand ? ', muita procura' : ''}</small>` : ''}
         </div>
         ${job.tags?.length ? `<ul class="tags" aria-label="Tecnologias">${job.tags.map((tag) => `<li><button class="tag" type="button" data-tag="${esc(tag)}" title="Procurar vagas com ${esc(tag)}">${esc(tag)}</button></li>`).join('')}</ul>` : ''}
         ${job.summary ? `<p class="summary">${esc(job.summary)}</p>` : ''}
         ${(job.sections ?? []).map((section) => list(section.title, section.items)).join('')}
-        ${job.summary || job.sections?.length ? '' : '<p class="summary">Esta vaga não tem descrição guardada. Abre-a no Teamlyzer para ler o anúncio.</p>'}
+        ${job.summary || job.sections?.length ? '' : '<p class="summary">Esta vaga não tem descrição guardada. Abre-a no ${site} para ler o anúncio.</p>'}
         ${interview ? `<h3>Entrevistas na ${esc(job.company)}</h3>
             ${job.interviewTime ? `<p>Tempo investido em entrevistas: <b>${esc(job.interviewTime)}</b></p>` : ''}
             ${job.interviewDifficulty != null ? `<div class="meter"><span style="--level:${Math.round(job.interviewDifficulty)}%"></span>Dificuldade ${Math.round(job.interviewDifficulty)} em 100</div>` : ''}
@@ -299,7 +300,7 @@ function select(job, byUser) {
         ${list('Benefícios', job.benefits, 'chips')}
         ${list('Cultura', job.values, 'chips')}
         ${job.companyAbout ? `<h3>Sobre a ${esc(job.company)}</h3><p>${esc(job.companyAbout)}</p>` : ''}
-        ${job.sections?.length ? '<p class="note">A descrição é um resumo organizado pelo Teamlyzer a partir do anúncio original. Confirma os detalhes no site da empresa.</p>' : ''}
+        ${job.sections?.length && site === 'Teamlyzer' ? '<p class="note">A descrição é um resumo organizado pelo Teamlyzer a partir do anúncio original. Confirma os detalhes no site da empresa.</p>' : ''}
     </div>`;
     $('job').scrollTop = 0;
     if (byUser) {
