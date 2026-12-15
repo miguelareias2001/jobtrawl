@@ -1,10 +1,17 @@
-import { readdir, readFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
+import { execFile } from 'node:child_process';
+import { readdir, readFile, stat } from 'node:fs/promises';
+import { createServer, type IncomingMessage } from 'node:http';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 
-/** Jobs of the last crawl, and the LinkedIn jobs fetched one by one (which later crawls do not erase). */
-const JOB_DIRS = ['datasets/default/', 'linkedin/'].map((dir) => new URL(`../../storage/${dir}`, import.meta.url));
+import { LINKEDIN_JOB_DIR, linkedinJobUrl } from '../sites/linkedin.ts';
+
+const CRAWLER = fileURLToPath(new URL('../main.ts', import.meta.url));
 const PAGE = new URL('./index.html', import.meta.url);
 const PORT = Number(process.env.PORT ?? 4173);
+
+/** Jobs of the last crawl, and the LinkedIn jobs fetched one by one (which later crawls do not erase). */
+const JOB_DIRS = [new URL('../../storage/datasets/default/', import.meta.url), LINKEDIN_JOB_DIR];
 
 /** The crawler stores one JSON file per job; join them into a single JSON array. */
 async function readJobs(): Promise<string> {
@@ -26,9 +33,61 @@ async function readJobs(): Promise<string> {
     return `[${items.flat().join(',')}]`;
 }
 
+/** Sites whose jobs can be saved one at a time from a link: how to recognise the link and where the job lands. */
+const SINGLE_JOB_SITES: Record<string, { jobUrl: (url: string) => string | null; dir: URL }> = {
+    linkedin: { jobUrl: linkedinJobUrl, dir: LINKEDIN_JOB_DIR },
+};
+
+class BadRequest extends Error {}
+
+async function readBody(request: IncomingMessage): Promise<unknown> {
+    // A JSON content type cannot be sent by another website without a CORS preflight, which this server never
+    // answers: only this page can make the crawler fetch something.
+    if (request.headers['content-type'] !== 'application/json') throw new BadRequest('Expected JSON');
+    let body = '';
+    for await (const chunk of request) {
+        body += chunk;
+        if (body.length > 10_000) throw new BadRequest('Request too large');
+    }
+    try {
+        return JSON.parse(body);
+    } catch {
+        throw new BadRequest('Invalid JSON');
+    }
+}
+
+let fetching = false;
+
+/** Runs the crawler on one job link, the same way `npm start -- <link>` does, and returns the id of the saved job. */
+async function saveJob(body: unknown): Promise<string> {
+    const { site, url } = (body ?? {}) as { site?: unknown; url?: unknown };
+    const target = typeof site === 'string' && Object.hasOwn(SINGLE_JOB_SITES, site) ? SINGLE_JOB_SITES[site] : null;
+    const jobUrl = target && typeof url === 'string' ? target.jobUrl(url) : null;
+    if (!target || !jobUrl) throw new BadRequest('Not a job link of that site');
+    // One at a time, so a second click can never double the requests to the site.
+    if (fetching) throw new BadRequest('Another job is being saved');
+
+    fetching = true;
+    const started = Date.now();
+    try {
+        await promisify(execFile)(process.execPath, ['--import', 'tsx', CRAWLER, jobUrl, '--mode=http'], { timeout: 120_000 });
+    } finally {
+        fetching = false;
+    }
+
+    // The crawler ends normally even when the page could not be fetched or read: the job file tells.
+    const id = jobUrl.match(/\d+$/)![0];
+    const saved = await stat(new URL(`${id}.json`, target.dir)).catch(() => null);
+    if (!saved || saved.mtimeMs < started) throw new Error(`The crawler did not save ${jobUrl}`);
+    return id;
+}
+
 const server = createServer(async (request, response) => {
     try {
-        if (request.url === '/api/jobs') {
+        if (request.url === '/api/jobs' && request.method === 'POST') {
+            const id = await saveJob(await readBody(request));
+            response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }).end(JSON.stringify({ id }));
+        } else if (request.url === '/api/jobs') {
             response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
             response.end(await readJobs());
         } else if (request.url === '/') {
@@ -38,8 +97,12 @@ const server = createServer(async (request, response) => {
             response.writeHead(404).end('Not found');
         }
     } catch (error) {
+        if (error instanceof BadRequest) {
+            response.writeHead(400).end(error.message);
+            return;
+        }
         console.error(error);
-        response.writeHead(500).end('Could not read the stored jobs');
+        response.writeHead(500).end('Could not complete the request');
     }
 });
 

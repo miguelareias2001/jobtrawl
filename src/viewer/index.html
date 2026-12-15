@@ -56,7 +56,7 @@ a { color: var(--cobalt); }
     border-bottom: 1px solid var(--line);
 }
 .bar h1 { margin: 0 .5rem 0 0; font: 700 1.5rem/1 var(--display); letter-spacing: -.02em; }
-.bar input[type=search], .bar select {
+.bar input[type=search], .bar input[type=url], .bar select {
     height: 2.25rem;
     padding: 0 .65rem;
     border: 1px solid var(--line);
@@ -76,6 +76,11 @@ a { color: var(--cobalt); }
     cursor: pointer;
 }
 .plain:hover { border-color: var(--cobalt); color: var(--cobalt); }
+.plain:disabled { opacity: .55; cursor: progress; }
+.add { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.add label { color: var(--muted); font-size: .875rem; white-space: nowrap; }
+.add input[type=url] { flex: 0 1 26rem; min-width: 10rem; }
+.add__status { color: var(--muted); font-size: .875rem; }
 
 /* Split */
 .split { display: grid; grid-template-columns: minmax(20rem, 27rem) 1fr; min-height: 0; }
@@ -187,6 +192,15 @@ a { color: var(--cobalt); }
     </select>
     <button class="plain" id="reload" type="button">Atualizar</button>
     <span class="count" id="count" aria-live="polite"></span>
+    <form class="add" id="add">
+        <label for="add-url">Guardar uma vaga pelo link</label>
+        <select id="add-site" aria-label="Site da vaga">
+            <option value="linkedin">LinkedIn</option>
+        </select>
+        <input type="url" id="add-url" required placeholder="Cola aqui o link da vaga">
+        <button class="plain" id="add-go" type="submit">Guardar vaga</button>
+        <span class="add__status" id="add-status" role="status"></span>
+    </form>
 </header>
 <main class="split">
     <ul class="list" id="list" aria-label="Vagas"></ul>
@@ -332,6 +346,32 @@ $('job').addEventListener('click', (event) => {
 });
 for (const id of ['q', 'regime', 'seniority', 'role', 'paid', 'sort']) $(id).addEventListener('input', render);
 $('reload').addEventListener('click', load);
+$('add').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    $('add-go').disabled = true;
+    $('add-status').textContent = 'A ir buscar a vaga…';
+    try {
+        const response = await fetch('/api/jobs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ site: $('add-site').value, url: $('add-url').value }) });
+        if (response.status === 400) {
+            $('add-status').textContent = `Esse link não é de uma vaga do ${$('add-site').selectedOptions[0].text}. Abre a vaga e copia o link dela.`;
+            return;
+        }
+        if (!response.ok) throw new Error(response.status);
+        // Show the new job even if the current filters would hide it.
+        selected = (await response.json()).id;
+        $('q').value = '';
+        $('paid').checked = false;
+        for (const id of Object.keys(FILTERS)) $(id).value = '';
+        await load();
+        $('list').querySelector('[aria-current=true]')?.scrollIntoView({ block: 'nearest' });
+        $('add-url').value = '';
+        $('add-status').textContent = 'Vaga guardada.';
+    } catch {
+        $('add-status').textContent = 'Não foi possível guardar a vaga. O site pode ter recusado o pedido; tenta de novo daqui a uns minutos.';
+    } finally {
+        $('add-go').disabled = false;
+    }
+});
 document.addEventListener('keydown', (event) => {
     if (event.target.closest?.('input, select') || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.key === 'j' || event.key === 'ArrowDown') { event.preventDefault(); move(1); }

@@ -30,6 +30,9 @@ that job works too):
 npm start -- "https://www.linkedin.com/jobs/view/1234567890" --mode=http
 ```
 
+You can also paste the link in the page opened by `npm run view`, which saves
+the job and shows it right away.
+
 LinkedIn jobs are kept apart from the crawled ones, so a later crawl does not
 erase them, and saving the same job again replaces it.
 

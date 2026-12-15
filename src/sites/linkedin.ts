@@ -122,7 +122,7 @@ export function parseLinkedinJob($: CheerioAPI, url: string): LinkedinJob | null
 }
 
 /** Jobs fetched one by one are kept here, one file per job id: later crawls do not erase them, and fetching a job again replaces it. */
-const JOB_DIR = new URL('../../storage/linkedin/', import.meta.url);
+export const LINKEDIN_JOB_DIR = new URL('../../storage/linkedin/', import.meta.url);
 
 /** Saves the one job on the page. It follows no links: LinkedIn only ever gets the requests the person asked for. */
 export const handleLinkedinJob: PageHandler = async ({ request, parseWithCheerio, log }) => {
@@ -130,7 +130,7 @@ export const handleLinkedinJob: PageHandler = async ({ request, parseWithCheerio
     // No job means the markup changed or we were sent to the login page: fail loudly.
     if (!job) throw new Error(`No job found on ${request.url}`);
 
-    await mkdir(JOB_DIR, { recursive: true });
-    await writeFile(new URL(`${job.id}.json`, JOB_DIR), JSON.stringify(job, null, 4));
+    await mkdir(LINKEDIN_JOB_DIR, { recursive: true });
+    await writeFile(new URL(`${job.id}.json`, LINKEDIN_JOB_DIR), JSON.stringify(job, null, 4));
     log.info(`Saved "${job.title}" at ${job.company ?? '(unknown company)'}`);
 };
